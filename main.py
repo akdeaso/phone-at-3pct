@@ -35,8 +35,9 @@ def validate(line: str) -> str:
         reject("must be a single line (found a line break)")
     if "\t" in line:
         reject("must not contain tab characters")
-    if not line.isascii() or not line.isprintable():
-        reject("must be plain printable ASCII")
+    for index, char in enumerate(line):
+        if not (char.isascii() and char.isprintable()):
+            reject(f"non-printable or non-ASCII character {char!r} at index {index}")
     if line != line.strip():
         reject("has leading or trailing whitespace")
     if "  " in line:
