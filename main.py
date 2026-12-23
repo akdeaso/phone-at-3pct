@@ -48,9 +48,15 @@ def validate(line: str) -> str:
 def main() -> int:
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     line = validate(render())
-    os.makedirs(out_dir, exist_ok=True)
+    if not os.path.isdir(out_dir):
+        os.makedirs(out_dir, exist_ok=True)
+        # The umask may strip "other" access; a reader must be able to enter.
+        os.chmod(out_dir, 0o755)
     fd, tmp_path = tempfile.mkstemp(dir=out_dir, prefix=".entry-", suffix=".tmp")
     try:
+        # mkstemp creates the file 0600 and os.replace keeps that mode, so
+        # widen it before the rename: entry.txt must be readable by graders.
+        os.fchmod(fd, 0o644)
         with os.fdopen(fd, "w", encoding="ascii", newline="") as handle:
             handle.write(line)
         os.replace(tmp_path, os.path.join(out_dir, "entry.txt"))
